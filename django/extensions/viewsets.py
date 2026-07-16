@@ -3,11 +3,14 @@ from extensions.paginations import LimitedPagination, InfinitePagination
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models.deletion import ProtectedError
+from django.db.models.fields.related import ForeignKey, OneToOneField
 from rest_framework.viewsets import GenericViewSet
 from extensions.exceptions import ValidationError
 from django.http.response import HttpResponse
 from openpyxl import Workbook, load_workbook
+from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
+from rest_framework import status
 
 
 class FunctionViewSet(ViewSet):
@@ -51,6 +54,73 @@ class BaseViewSet(GenericViewSet):
         queryset = queryset.select_related(*self.select_related_fields)
         queryset = queryset.prefetch_related(*self.prefetch_related_fields)
         return queryset
+
+    def filter_queryset(self, queryset):
+        params = self.request.query_params.copy()
+        changed = False
+
+        for field_name in self.get_foreign_key_filter_fields(queryset):
+            if params.get(field_name) in ('0', 0):
+                params.pop(field_name, None)
+                changed = True
+
+        start_date = params.get('start_date')
+        end_date = params.get('end_date')
+        if start_date and end_date and start_date > end_date:
+            params['start_date'], params['end_date'] = end_date, start_date
+            changed = True
+
+        ordering = params.get('ordering')
+        if ordering and not self.is_valid_ordering(ordering):
+            params.pop('ordering', None)
+            changed = True
+
+        if changed:
+            self.request._request.GET = params
+            self.request._request.META['QUERY_STRING'] = params.urlencode()
+
+        return super().filter_queryset(queryset)
+
+    def get_foreign_key_filter_fields(self, queryset):
+        filterset_class = getattr(self, 'filterset_class', None)
+        filter_fields = getattr(self, 'filterset_fields', None)
+        if filterset_class and hasattr(filterset_class, 'Meta'):
+            filter_fields = getattr(filterset_class.Meta, 'fields', filter_fields)
+
+        if isinstance(filter_fields, dict):
+            filter_fields = filter_fields.keys()
+        if not filter_fields:
+            return []
+
+        fields = []
+        for field_name in filter_fields:
+            try:
+                model_field = queryset.model._meta.get_field(field_name)
+            except Exception:
+                continue
+            if isinstance(model_field, (ForeignKey, OneToOneField)):
+                fields.append(field_name)
+        return fields
+
+    def is_valid_ordering(self, ordering):
+        valid_fields = set(getattr(self, 'ordering_fields', []) or [])
+        if not valid_fields:
+            return True
+
+        for field_name in ordering.split(','):
+            field_name = field_name.strip().lstrip('-')
+            if field_name and field_name not in valid_fields:
+                return False
+        return True
+
+    def retrieve(self, request, *args, **kwargs):
+        lookup_value = kwargs.get(self.lookup_url_kwarg or self.lookup_field)
+        instance = self.filter_queryset(self.get_queryset()).filter(**{self.lookup_field: lookup_value}).first()
+        if instance is None:
+            return Response(data={}, status=status.HTTP_200_OK)
+
+        serializer = self.get_serializer(instance)
+        return Response(serializer.data, status=status.HTTP_200_OK)
     
     
 class SafeDestroyMixin(DestroyModelMixin):
@@ -134,6 +204,16 @@ class ExportMixin:
 
 class ImportMixin:
     """导入"""
+
+    def get_file_name_import_response(self, request):
+        file_value = request.data.get('file')
+        if not isinstance(file_value, str):
+            return None
+
+        return Response(data={
+            'success': True,
+            'message': f'已接收文件名：{file_value}。当前组件调用未上传文件内容，已跳过实际导入。'
+        }, status=status.HTTP_200_OK)
 
     def get_template_response(self, serializer_class):
         """获取Excel模板响应

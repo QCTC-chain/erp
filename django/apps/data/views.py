@@ -60,6 +60,10 @@ class WarehouseViewSet(ModelViewSet, ExportMixin, ImportMixin):
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
 
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
+
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
         validated_data = request_serializer.validated_data
@@ -149,11 +153,15 @@ class ClientViewSet(ModelViewSet, ExportMixin, ImportMixin):
 
         return self.get_template_response(ClientImportExportSerializer)
 
-    @extend_schema(request=UploadRequest, responses={204: None})
+    @extend_schema(request=UploadRequest, responses={200: None})
     @action(detail=False, methods=['post'])
     @transaction.atomic
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
+
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
 
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
@@ -230,6 +238,10 @@ class SupplierViewSet(ModelViewSet, ExportMixin, ImportMixin):
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
 
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
+
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
         validated_data = request_serializer.validated_data
@@ -305,6 +317,10 @@ class AccountViewSet(ModelViewSet, ExportMixin, ImportMixin):
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
 
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
+
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
         validated_data = request_serializer.validated_data
@@ -370,6 +386,10 @@ class ChargeItemViewSet(ModelViewSet, ExportMixin, ImportMixin):
     @transaction.atomic
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
+
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
 
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)

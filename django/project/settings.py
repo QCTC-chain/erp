@@ -57,6 +57,8 @@ INSTALLED_APPS = [
     'apps.message',
     'apps.option',
     'apps.manage',
+
+    "openapi",
 ]
 
 MIDDLEWARE = [

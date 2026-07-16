@@ -19,10 +19,24 @@ from django.urls import path, include
 from django.contrib import admin
 from django.conf import settings
 import debug_toolbar
+from apps.stock_out.views import StockOutRecordViewSet
+from openapi import views as openapi_views
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('open/v1/auth/token', openapi_views.auth_token),
+    path('open/v1/auth/token/', openapi_views.auth_token),
+    path('api/open/v1/auth/token', openapi_views.auth_token),
+    path('api/open/v1/auth/token/', openapi_views.auth_token),
+    path('open/v1/capabilities', openapi_views.capabilities),
+    path('open/v1/capabilities/', openapi_views.capabilities),
+    path('api/open/v1/capabilities', openapi_views.capabilities),
+    path('api/open/v1/capabilities/', openapi_views.capabilities),
+    path("", include("openapi.urls")),
+    path("api/", include("openapi.urls")),
+    path('api/stock_out_records/', StockOutRecordViewSet.as_view({'get': 'list', 'post': 'create'})),
+    path('api/stock_out_records/<int:pk>/', StockOutRecordViewSet.as_view({'get': 'retrieve'})),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/schema/swagger-ui/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/schema/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),

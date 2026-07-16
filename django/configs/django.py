@@ -13,10 +13,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'HOST': 'db',
+        'HOST': '127.0.0.1',
         'PORT': '3306',
         'USER': 'root',
-        'PASSWORD': 'ERPSYSTE',
+        'PASSWORD': 'D86x0401',
         'NAME': 'erp_db',
         'OPTIONS': {'charset': 'utf8mb4'},
     }

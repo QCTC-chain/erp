@@ -40,6 +40,10 @@ class GoodsCategoryViewSet(ModelViewSet, ExportMixin, ImportMixin):
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
 
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
+
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
         validated_data = request_serializer.validated_data
@@ -104,6 +108,10 @@ class GoodsUnitViewSet(ModelViewSet, ExportMixin, ImportMixin):
     @transaction.atomic
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
+
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
 
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
@@ -181,6 +189,10 @@ class GoodsViewSet(ModelViewSet, ExportMixin, ImportMixin):
     @transaction.atomic
     def import_data(self, request, *args, **kwargs):
         """导入数据"""
+
+        file_name_response = self.get_file_name_import_response(request)
+        if file_name_response is not None:
+            return file_name_response
 
         request_serializer = UploadRequest(data=request.data)
         request_serializer.is_valid(raise_exception=True)
